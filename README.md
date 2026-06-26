@@ -25,7 +25,7 @@ brew install ffmpeg
 ### 2. Clone the project
 
 ```bash
-git clone https://github.com/TU_USUARIO/genVideosAI.git
+git clone https://github.com/pabloWizeline/genVideosAI.git
 cd genVideosAI
 ```
 
@@ -52,7 +52,7 @@ python3 generator.py
 
 ```bash
 sudo apt update && sudo apt install -y python3-venv ffmpeg fonts-liberation
-git clone https://github.com/TU_USUARIO/genVideosAI.git
+git clone https://github.com/pabloWizeline/genVideosAI.git
 cd genVideosAI
 python3 -m venv env
 source env/bin/activate
