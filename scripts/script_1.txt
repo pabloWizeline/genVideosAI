@@ -1,0 +1,1 @@
+Welcome to this automated presentation. Today we are going to learn how to create massive video production using Python and artificial intelligence.

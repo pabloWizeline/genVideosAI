@@ -1,0 +1,1 @@
+Our hardware configuration includes twenty four gigabytes of VRAM. This allows us to render high quality videos for YouTube in just a few seconds.
