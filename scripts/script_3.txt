@@ -1,0 +1,11 @@
+INTRO
+Topic: The End of Ambiguity — Introduction to Spec-Driven Development
+
+Session 01 kicks off the theory block.
+
+This session covers:
+- What SDD is and how it is defined.
+- Why the software industry is moving towards it.
+- How the developer role is evolving from "coder" to "architect."
+
+Key theme: Ambiguity is the root cause of most software failure. SDD eliminates ambiguity before it becomes code.

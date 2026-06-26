@@ -1,0 +1,13 @@
+ANATOMY OF A GOOD SPEC
+Topic: The 6 components every Spec must include
+
+A good Spec is composed of exactly six sections:
+
+01 | Context — Why does this feature exist? What is the business objective and who are the affected users?
+02 | Inputs — What data or events trigger the functionality? What are the types, formats, and validation rules?
+03 | Outputs — What does the system produce? Define the expected response and all error states.
+04 | Constraints — What are the technical, security, performance, and compliance limits?
+05 | Acceptance — What are the verifiable acceptance criteria? This is the Definition of Done.
+06 | Open Qs — What unresolved questions could block implementation?
+
+A Spec with missing sections = guaranteed ambiguity. A complete Spec = a clear contract for the team and for the AI.

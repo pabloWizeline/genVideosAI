@@ -1,0 +1,13 @@
+SESSION 04 INTRO
+Topic: Workshop — Building from Scratch
+
+Session 04 is the hands-on block.
+
+We will build a financial mini-app from scratch using SDD + AI, following these four steps:
+
+1 | Spec — Write the formal Spec for the app.
+2 | Architecture — Define the technical structure guided by the Spec.
+3 | Coding with AI — Use the Spec as the AI's context to generate aligned code.
+4 | Iteration — Update the Spec first, then update the code.
+
+This session demonstrates SDD in practice — not as a theory, but as a daily workflow.

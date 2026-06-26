@@ -163,10 +163,10 @@ def process_video(num_id):
 
 
 def concatenate_videos():
-    files = sorted([
-        f for f in os.listdir(OUTPUT_DIR)
-        if f.startswith("video_") and f.endswith(".mp4")
-    ])
+    files = sorted(
+        [f for f in os.listdir(OUTPUT_DIR) if f.startswith("video_") and f.endswith(".mp4")],
+        key=lambda f: int(re.search(r'video_(\d+)', f).group(1))
+    )
 
     if not files:
         print("No videos in 'output/' folder to concatenate.")

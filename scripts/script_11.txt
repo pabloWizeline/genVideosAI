@@ -1,0 +1,12 @@
+SESSION 03 INTRO
+Topic: Success Case — From Chaos to Control
+
+Session 03 is a live demo.
+
+This session presents a real feature that was built using SDD. It compares:
+- The traditional development process (before SDD).
+- The AI-assisted process (after SDD).
+
+The case study includes measured metrics on time, effort, and quality — not anecdotes, but concrete numbers.
+
+The feature analyzed: a Challenges and Rewards creation workflow for a bank's internal CMS.

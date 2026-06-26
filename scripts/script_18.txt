@@ -1,0 +1,11 @@
+SESSION 05 INTRO
+Topic: Retrospective and Q&A
+
+Session 05 closes the workshop (10 minutes).
+
+This session covers:
+- Resolving open questions from the workshop.
+- Best practices for bringing SDD to your team.
+- How to get started with SDD on your next feature — even without buy-in from the whole organization.
+
+Key message: You don't need permission to write a Spec. You need the discipline to do it before you code.

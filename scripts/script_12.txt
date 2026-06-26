@@ -1,0 +1,14 @@
+MEASURED SCOPE IN CODE
+Topic: Project context and code metrics
+
+The case study project covers a Challenges and Rewards creation CMS workflow for bank clients.
+
+Total domain lines: 6,602
+Lines of tests: 2,484
+
+Breakdown:
+- Production code: 4,118 lines (Pages, components, helpers, API, Redux slice).
+- Specs: ~332 lines (SDD_SPEC + SDD_IMPLEMENTABLE files).
+- Mocks: 144 lines (Mock server + 3 JSON files).
+
+Key observation: The Spec represents less than 5% of total lines but defines 100% of the behavior. The investment in the Spec is minimal compared to the guidance it provides.

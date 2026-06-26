@@ -1,0 +1,14 @@
+ITERATING WITH THE SPEC
+Topic: The SDD iteration loop
+
+The SDD iteration cycle has four steps:
+
+1 | Write / Update Spec — Define or refine the behavior in the formal Spec.
+2 | Generate code with AI — Use the Spec as context to generate implementation.
+3 | Run acceptance tests — Execute the tests derived from the Spec's acceptance criteria.
+4 | Pass → ship. Fail → go back to the Spec.
+
+Critical rule:
+If a test fails, go back to the Spec — NEVER directly to the code.
+
+The Spec is the single source of truth. Code is only its implementation. If the code is wrong, the Spec was incomplete or unclear — fix it there first.

@@ -1,0 +1,19 @@
+THE PROBLEM
+Topic: Developing without a Spec
+
+This slide diagnoses the pain points of traditional development:
+
+Common problems:
+- Requirements change mid-sprint.
+- AI generates code that doesn't fit the actual need.
+- Different interpretations between team members and the client.
+- Technical debt due to undocumented context.
+- Endless code reviews and constant rework.
+
+Industry data:
+- 70% of software projects are delivered late or with defects.
+- It is 3x more expensive to fix a bug after it reaches production.
+- 40% of developer time is spent on avoidable rework.
+- High token consumption when using AI without context.
+
+The conclusion: working without a Spec is not neutral — it actively costs time, money, and quality.

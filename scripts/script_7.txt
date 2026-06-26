@@ -1,0 +1,11 @@
+SESSION 02 INTRO
+Topic: The Ecosystem and OpenSpec
+
+Session 02 covers the theory and a live demo.
+
+Topics in this session:
+- The anatomy of a well-structured Spec.
+- OpenSpec as an open standard for writing Specs.
+- How to integrate AI into the SDD workflow.
+
+Key insight: A Spec is not a free-form document. It has a precise, repeatable structure that both humans and AI can process reliably.

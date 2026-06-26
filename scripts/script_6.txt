@@ -1,0 +1,20 @@
+THE NEW DEVELOPER ROLE
+Topic: From Coder to Architect
+
+SDD redefines what it means to be a developer.
+
+BEFORE SDD:
+- Waits for requirements from the PM.
+- Writes code based on personal interpretation.
+- AI generates code without context.
+- Bugs are discovered during code review.
+- Reworks code until it "looks correct."
+
+WITH SDD:
+- Defines the Spec before coding begins.
+- The team validates the design at the start, not the end.
+- AI works guided by the Spec — with full context.
+- Bugs are caught in the Spec, not in production.
+- Iterates on the Spec, not on the code.
+
+The shift: developers become behavior architects who design systems on paper before they exist in code.

@@ -1,1 +1,11 @@
-Our hardware configuration includes twenty four gigabytes of VRAM. This allows us to render high quality videos for YouTube in just a few seconds.
+AGENDA
+Topic: Today's Session 
+
+The workshop is divided into 5 sessions:
+
+01 | The End of Ambiguity  — Introduction to SDD: what it is and why it matters.
+02 | The Ecosystem and OpenSpec  — Anatomy of a Spec and a live demo.
+03 | Case Study: POC  — From Chaos to Control: a real-world before/after.
+04 | Workshop: From Scratch  — Building a financial app using SDD + AI.
+05 | Retrospective and Q&A  — Best practices and open questions.
+

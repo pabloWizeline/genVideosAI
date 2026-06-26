@@ -1,0 +1,15 @@
+OPENSPEC
+Topic: The open standard for writing Specs
+
+What is OpenSpec?
+OpenSpec is a standardized YAML/JSON format for describing software features in an unambiguous way — human-readable and AI-processable.
+
+Key characteristics:
+- Inspired by OpenAPI, but designed for full features — not just API endpoints.
+- Compatible with tools like Jira (via MCP integration).
+- Native input for LLMs such as GPT-4 and Claude.
+- Can automatically generate test cases from acceptance criteria.
+- Provides Spec completeness metrics to detect gaps before coding.
+- Versionable as code — fully Git-friendly (diffs, PRs, history).
+
+OpenSpec treats the Spec like source code: versioned, reviewed, and shipped alongside the implementation.

@@ -1,0 +1,20 @@
+PROFESSIONAL TIPS FOR SDD WITH AI
+Topic: Six best practices for applying SDD effectively
+
+01 | Keep the Spec in the same repo as the code.
+    Version it alongside the code — each PR should include the updated Spec.
+
+02 | One Spec per feature, not per sprint.
+    The right granularity ensures AI understands the exact scope.
+
+03 | Always define error cases in the Spec.
+    AI generates happy-path code by default. Tell it what to do with errors.
+
+04 | Use the Spec to review PRs with AI.
+    The best code review prompt: "Does this code meet the Spec?"
+
+05 | The Spec is a living document.
+    Update it when the business changes — always before changing the code.
+
+06 | Measure Spec completeness before coding.
+    A Spec with unresolved Open Questions = guaranteed technical debt.

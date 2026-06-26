@@ -1,0 +1,14 @@
+SDD + AI: THE PERFECT COMBINATION
+Topic: How a formal Spec supercharges AI-assisted development
+
+The SDD + AI workflow has four stages:
+
+1 | Formal Spec — Define Context, Inputs/Outputs, and Constraints.
+2 | Contextual Prompt — Use the Spec as the system prompt for the AI.
+3 | Predictable Code — The AI generates code aligned with the actual requirements.
+4 | Automated Tests — Acceptance criteria are converted directly into test cases.
+
+Key insight:
+"Without a formal Spec, AI is a brilliant collaborator but without a briefing. With a Spec, it is a 10x engineer who never misses the target."
+
+The Spec is not documentation after the fact — it is the AI's instruction manual from day one.

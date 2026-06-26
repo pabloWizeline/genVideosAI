@@ -1,1 +1,7 @@
-Welcome to this automated presentation. Today we are going to learn how to create massive video production using Python and artificial intelligence.
+Topic: Spec-Driven Development
+
+Welcome to the Spec-Driven Development workshop, presented by Wizeline.
+
+SDD is the art of building software with formal clarity — where every feature starts with a structured document that defines the WHAT, the HOW, and the WHY before a single line of code is written.
+
+This session will transform the way you think about software development: from reactive coding to deliberate, architect-level thinking.

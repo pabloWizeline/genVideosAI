@@ -1,0 +1,12 @@
+WHAT IS SDD?
+Topic: Spec-Driven Development defined
+
+SDD is a development process where every feature begins with a formal Spec — a structured document that defines the what, the how, and the why before writing the first line of code.
+
+The three core benefits:
+
+01 | Clarity — Everyone on the team starts from the same shared understanding.
+02 | Effective AI — AI works with concrete context, not guesses or assumptions.
+03 | Real Velocity — Less rework means faster, more predictable deliveries.
+
+SDD is not about more documentation. It is about the right documentation, at the right time, in a machine-readable format.

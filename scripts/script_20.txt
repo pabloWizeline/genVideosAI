@@ -1,0 +1,11 @@
+CLOSING
+Topic: Thank you and questions
+
+"There are no silly questions — only unwritten Specs."
+
+Thank you for your time and participation in this SDD workshop.
+
+Wizeline — Do the important, seamlessly.
+Website: wizeline.ai
+
+Remember: the next time you are about to open your IDE and start coding, open a YAML file first. Write the Spec. Then let the AI — and your team — do the rest with full clarity.

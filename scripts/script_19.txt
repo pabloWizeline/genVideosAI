@@ -1,0 +1,20 @@
+WHAT WE BUILT TOGETHER TODAY
+Topic: Retrospective — Six key takeaways
+
+01 | A formal Spec is worth more than a thousand comments.
+    Clarity before code = less technical debt.
+
+02 | AI is only as good as its context.
+    The Spec is the best system prompt you can write.
+
+03 | The developer role evolves.
+    From coder to behavior architect.
+
+04 | Results are measurable.
+    Time, quality, and customer satisfaction all improve with SDD.
+
+05 | SDD is not bureaucracy — it is real speed.
+    Invest 30 minutes in the Spec, save days in rework.
+
+06 | The Spec lives and breathes with your product.
+    Keep it updated and your team always has context — forever.
