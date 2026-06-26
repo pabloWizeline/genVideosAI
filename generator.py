@@ -5,7 +5,7 @@ import numpy as np
 import soundfile as sf
 from kokoro_onnx import Kokoro
 from PIL import Image, ImageDraw, ImageFont
-from moviepy.editor import ImageClip, AudioFileClip, VideoFileClip, CompositeVideoClip, concatenate_videoclips
+from moviepy.editor import ImageClip, AudioFileClip, VideoClip, VideoFileClip, CompositeVideoClip, concatenate_videoclips
 
 # --- PATH CONFIGURATION ---
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -56,53 +56,68 @@ VOICE_ENGLISH = "am_adam"
 
 
 def split_text_into_phrases(text):
+    text = re.sub(r'\n+', ' ', text)
+    text = re.sub(r'\s+', ' ', text)
     phrases = re.split(r'(?<=[.?!,])\s+', text)
     return [p.strip() for p in phrases if p.strip()]
 
 
-def draw_subtitle_on_image(slide_path, phrase_text, font_path):
-    img = Image.open(slide_path).convert("RGBA")
-    width, height = img.size
+def draw_subtitle_on_slide(slide_array, phrase_text, font_path, video_width, video_height):
+    font = ImageFont.truetype(font_path, 24)
 
-    text_layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(text_layer)
+    max_text_width = int(video_width * 0.85)
+    max_lines = 3
 
-    font = ImageFont.truetype(font_path, 30)
-
-    max_text_width = int(width * 0.85)
+    img = Image.fromarray(slide_array).convert("RGB")
+    draw_obj = ImageDraw.Draw(img)
 
     words = phrase_text.split()
     lines = []
     current_line = ""
+    truncated = False
+
     for word in words:
         test = f"{current_line} {word}".strip()
-        bbox_test = draw.textbbox((0, 0), test, font=font)
+        bbox_test = draw_obj.textbbox((0, 0), test, font=font)
         if (bbox_test[2] - bbox_test[0]) > max_text_width and current_line:
+            if len(lines) >= max_lines - 1:
+                truncated = True
+                break
             lines.append(current_line)
             current_line = word
         else:
             current_line = test
-    if current_line:
+
+    if current_line and not truncated:
+        if len(lines) < max_lines:
+            lines.append(current_line)
+    elif truncated and current_line:
+        while len(current_line.split()) > 1:
+            test_short = " ".join(current_line.split()[:-1]) + " ..."
+            bbox_test = draw_obj.textbbox((0, 0), test_short, font=font)
+            if (bbox_test[2] - bbox_test[0]) <= max_text_width:
+                current_line = test_short
+                break
         lines.append(current_line)
 
-    line_height = font.getmetrics()[1] + 4
+    sample_bbox = draw_obj.textbbox((0, 0), "Ay", font=font)
+    line_height = sample_bbox[3] - sample_bbox[1] + 6
     total_text_height = line_height * len(lines)
 
-    y_start = height - 80 - total_text_height
+    y_start = video_height - 80 - total_text_height
 
     y_text = y_start
     for line in lines:
-        bbox_line = draw.textbbox((0, 0), line, font=font)
+        bbox_line = draw_obj.textbbox((0, 0), line, font=font)
         line_width = bbox_line[2] - bbox_line[0]
-        x_text = (width - line_width) // 2
+        x_text = (video_width - line_width) // 2
         for dx in range(-2, 3):
             for dy in range(-2, 3):
-                draw.text((x_text + dx, y_text + dy), line, font=font, fill=(0, 0, 0, 220))
-        draw.text((x_text, y_text), line, font=font, fill=(255, 255, 255, 255))
+                draw_obj.text((x_text + dx, y_text + dy), line, font=font, fill=(0, 0, 0, 220))
+        draw_obj.text((x_text, y_text), line, font=font, fill=(255, 255, 255, 255))
         y_text += line_height
 
-    final_img = Image.alpha_composite(img, text_layer).convert("RGB")
-    return np.array(final_img)
+    return np.array(img)
 
 
 def process_video(num_id):
@@ -128,25 +143,38 @@ def process_video(num_id):
     audio_clip = AudioFileClip(audio_path)
     total_duration = audio_clip.duration
 
+    slide_img = Image.open(slide_path).convert("RGB")
+    video_width, video_height = slide_img.size
+    slide_array = np.array(slide_img)
+
     phrases = split_text_into_phrases(full_text)
-    phrase_clips = []
 
     total_words = len(full_text.split())
     time_per_word = total_duration / max(total_words, 1)
 
+    phrase_frames = []
+    phrase_times = []
     accumulated_time = 0.0
     for phrase in phrases:
         num_words = len(phrase.split())
         phrase_duration = num_words * time_per_word
 
-        frame_with_text = draw_subtitle_on_image(slide_path, phrase, SYSTEM_FONT)
-
-        phrase_clip = ImageClip(frame_with_text).set_duration(phrase_duration).set_start(accumulated_time)
-        phrase_clips.append(phrase_clip)
+        frame_with_text = draw_subtitle_on_slide(slide_array, phrase, SYSTEM_FONT, video_width, video_height)
+        phrase_frames.append(frame_with_text)
+        phrase_times.append((accumulated_time, accumulated_time + phrase_duration))
 
         accumulated_time += phrase_duration
 
-    final_video = CompositeVideoClip(phrase_clips).set_audio(audio_clip).set_duration(total_duration)
+    phrase_times.append((total_duration, total_duration))
+    phrase_frames.append(slide_array)
+
+    def make_frame(t):
+        for i in range(len(phrase_times) - 1):
+            if phrase_times[i][0] <= t < phrase_times[i][1]:
+                return phrase_frames[i]
+        return phrase_frames[-1]
+
+    final_video = VideoClip(make_frame, duration=total_duration).set_audio(audio_clip)
 
     print("Exporting MP4...")
     final_video.write_videofile(
