@@ -30,7 +30,8 @@ ELEVENLABS_VOICE_ID = os.getenv("ELEVENLABS_VOICE_ID", "pNInz6obpgDQGcFmaJgB")
 # --- KOKORO LOCAL MODEL (lazy-loaded, only when provider=kokoro) ---
 MODEL_ONNX = os.path.join(BASE_DIR, "kokoro-v1.0.onnx")
 VOICES_BIN = os.path.join(BASE_DIR, "voices-v1.0.bin")
-KOKORO_VOICE = "am_adam"
+KOKORO_VOICE = "bm_fable"
+KOKORO_SPEED = 0.92
 _kokoro_instance = None
 
 
@@ -185,9 +186,9 @@ def _generate_elevenlabs(text, audio_path):
 def _generate_kokoro(text, audio_path):
     kokoro = _get_kokoro()
     tts_text = preprocess_for_tts(text, "kokoro")
-    print(f"  [Kokoro ONNX local | voice: {KOKORO_VOICE}]")
+    print(f"  [Kokoro ONNX local | voice: {KOKORO_VOICE} | speed: {KOKORO_SPEED}]")
 
-    samples, sample_rate = kokoro.create(tts_text, voice=KOKORO_VOICE, speed=1.0, lang="en-us")
+    samples, sample_rate = kokoro.create(tts_text, voice=KOKORO_VOICE, speed=KOKORO_SPEED, lang="en-us")
     sf.write(audio_path, samples, sample_rate)
 
 
