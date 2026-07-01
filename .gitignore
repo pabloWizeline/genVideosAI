@@ -21,3 +21,6 @@ build/
 # macOS
 .DS_Store
 *.mp4
+
+# Environment / secrets
+.env
