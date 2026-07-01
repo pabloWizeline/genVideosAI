@@ -69,8 +69,9 @@ genVideosAI/
 ├── install.py            # Automatic installer
 ├── requirements.txt      # Python dependencies
 ├── pyproject.toml        # Package config
-├── kokoro-v1.0.onnx      # AI model (downloaded)
-├── voices-v1.0.bin       # Voice file (downloaded)
+├── .env.example          # API key template (copy to .env)
+├── kokoro-v1.0.onnx      # AI model (downloaded by install.py)
+├── voices-v1.0.bin       # Voice file (downloaded by install.py)
 ├── slides/               # Input images (1920x1080)
 │   ├── slide_1.png
 │   └── slide_N.png
@@ -150,17 +151,103 @@ python3 generator.py
 
 ---
 
+## TTS Voice Configuration
+
+The generator supports three TTS providers. By default uses **Kokoro** (free, offline, no API key needed).
+
+### Changing the provider
+
+Copy the example config and edit it:
+
+```bash
+cp .env.example .env
+```
+
+Then open `.env` and set your provider:
+
+```env
+# Options: kokoro | openai | elevenlabs
+TTS_PROVIDER=openai
+```
+
+### Provider comparison
+
+| Provider | Quality | Cost | Requires |
+|---|---|---|---|
+| `kokoro` (default) | Good | Free / offline | Nothing extra |
+| `openai` | Excellent | ~$30 / 1M chars | API key + `pip install openai` |
+| `elevenlabs` | Hyperrealistic | ~$0.50 / 1K chars | API key + `pip install elevenlabs` |
+
+### OpenAI TTS setup
+
+```bash
+pip3 install openai
+```
+
+```env
+TTS_PROVIDER=openai
+OPENAI_API_KEY=sk-...
+OPENAI_VOICE=onyx
+```
+
+Available voices: `alloy`, `echo`, `fable`, `onyx` (deep/narrative), `nova`, `shimmer`
+
+### ElevenLabs TTS setup
+
+```bash
+pip3 install elevenlabs
+```
+
+```env
+TTS_PROVIDER=elevenlabs
+ELEVENLABS_API_KEY=...
+ELEVENLABS_VOICE_ID=pNInz6obpgDQGcFmaJgB
+```
+
+Browse voice IDs at [elevenlabs.io/app/voice-library](https://elevenlabs.io/app/voice-library)
+
+---
+
+## Changing the Kokoro voice
+
+Kokoro includes 50+ built-in voices. To list them all:
+
+```python
+from kokoro_onnx import Kokoro
+k = Kokoro("kokoro-v1.0.onnx", "voices-v1.0.bin")
+print(k.get_voices())
+```
+
+To change the voice, edit these two lines in `generator.py`:
+
+```python
+KOKORO_VOICE = "bm_fable"   # ← change to any voice from the list
+KOKORO_SPEED = 0.92         # ← 0.85 slower / 1.0 normal / 1.2 faster
+```
+
+**Recommended voices for educational/narrative content:**
+
+| Voice | Style |
+|---|---|
+| `bm_fable` | British male — warm, storytelling (current default) |
+| `bm_george` | British male — classic narrator, deep |
+| `bm_daniel` | British male — professional, authoritative |
+| `am_michael` | American male — educator, clear |
+| `am_onyx` | American male — deep, authoritative |
+
+---
+
 ## Output Format
 
-| Property        | Value              |
-|-----------------|--------------------|
-| Resolution      | 1920x1080 (16:9)  |
-| Video codec     | H.264 (libx264)   |
-| Audio codec     | AAC                |
-| Pixel format    | yuv420p            |
-| FPS             | 30                 |
-| Faststart       | Yes                |
-| AI Voice        | am_adam (English)  |
+| Property    | Value             |
+|-------------|-------------------|
+| Resolution  | 1920x1080 (16:9)  |
+| Video codec | H.264 (libx264)   |
+| Audio codec | AAC               |
+| Pixel format| yuv420p           |
+| FPS         | 30                |
+| Faststart   | Yes               |
+| Default voice | bm_fable (British male, Kokoro) |
 
 ---
 
