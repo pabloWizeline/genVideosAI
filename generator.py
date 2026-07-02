@@ -1,11 +1,17 @@
 import os
 import re
 import sys
+import wave
 import numpy as np
 import soundfile as sf
-from kokoro_onnx import Kokoro
 from PIL import Image, ImageDraw, ImageFont
-from moviepy.editor import ImageClip, AudioFileClip, VideoClip, VideoFileClip, CompositeVideoClip, concatenate_videoclips
+from moviepy.editor import AudioFileClip, VideoClip, VideoFileClip, concatenate_videoclips
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
 
 # --- PATH CONFIGURATION ---
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -14,24 +20,45 @@ SCRIPTS_DIR = os.path.join(BASE_DIR, "scripts")
 OUTPUT_DIR = os.path.join(BASE_DIR, "output")
 VOICES_DIR = os.path.join(BASE_DIR, "voices")
 
-# --- AUTO DETECT SYSTEM FONT (Mac / Linux) ---
+# --- TTS PROVIDER CONFIGURATION ---
+TTS_PROVIDER = os.getenv("TTS_PROVIDER", "kokoro").lower()
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+OPENAI_VOICE = os.getenv("OPENAI_VOICE", "onyx")
+ELEVENLABS_API_KEY = os.getenv("ELEVENLABS_API_KEY", "")
+ELEVENLABS_VOICE_ID = os.getenv("ELEVENLABS_VOICE_ID", "pNInz6obpgDQGcFmaJgB")
+
+# --- KOKORO LOCAL MODEL (lazy-loaded, only when provider=kokoro) ---
+MODEL_ONNX = os.path.join(BASE_DIR, "kokoro-v1.0.onnx")
+VOICES_BIN = os.path.join(BASE_DIR, "voices-v1.0.bin")
+KOKORO_VOICE = "bm_fable"
+KOKORO_SPEED = 0.92
+_kokoro_instance = None
+
+
+def _get_kokoro():
+    global _kokoro_instance
+    if _kokoro_instance is None:
+        try:
+            from kokoro_onnx import Kokoro
+        except ImportError:
+            print("Error: kokoro-onnx not installed. Run: pip install kokoro-onnx")
+            sys.exit(1)
+        print("Loading Kokoro local TTS model...")
+        _kokoro_instance = Kokoro(MODEL_ONNX, VOICES_BIN)
+    return _kokoro_instance
+
+
+# --- AUTO DETECT SYSTEM FONT (macOS / Linux) ---
 FONT_CANDIDATES = [
-    # macOS
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
     "/System/Library/Fonts/Supplemental/Helvetica.ttc",
     "/Library/Fonts/Arial Bold.ttf",
-    # Linux
     "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
 ]
 
-SYSTEM_FONT = None
-for font in FONT_CANDIDATES:
-    if os.path.exists(font):
-        SYSTEM_FONT = font
-        break
-
+SYSTEM_FONT = next((f for f in FONT_CANDIDATES if os.path.exists(f)), None)
 if SYSTEM_FONT is None:
     print("Error: No bold system font found.")
     print("   Install fonts-liberation (Linux) or use Arial (macOS).")
@@ -39,23 +66,147 @@ if SYSTEM_FONT is None:
 
 print(f"Using font: {SYSTEM_FONT}")
 
-# --- AI VOICE MODEL ---
-MODEL_ONNX = os.path.join(BASE_DIR, "kokoro-v1.0.onnx")
-VOICES_BIN = os.path.join(BASE_DIR, "voices-v1.0.bin")
 
-if not os.path.exists(MODEL_ONNX) or not os.path.exists(VOICES_BIN):
-    print("Error: Model files missing from project folder.")
-    print("   Run: python3 install.py")
-    print("   Or download manually from:")
-    print("   https://github.com/thewh1teagle/kokoro-onnx/releases")
-    sys.exit(1)
+def _validate_provider():
+    """Fail fast with clear errors if the selected provider is misconfigured."""
+    if TTS_PROVIDER == "kokoro":
+        if not os.path.exists(MODEL_ONNX) or not os.path.exists(VOICES_BIN):
+            print("Error: Kokoro model files missing from project root.")
+            print("   Run: python3 install.py")
+            sys.exit(1)
+    elif TTS_PROVIDER == "openai":
+        if not OPENAI_API_KEY:
+            print("Error: OPENAI_API_KEY not set. Add it to your .env file.")
+            sys.exit(1)
+        try:
+            import openai  # noqa: F401
+        except ImportError:
+            print("Error: openai package not installed.")
+            print("   Run: pip install openai")
+            sys.exit(1)
+    elif TTS_PROVIDER == "elevenlabs":
+        if not ELEVENLABS_API_KEY:
+            print("Error: ELEVENLABS_API_KEY not set. Add it to your .env file.")
+            sys.exit(1)
+        try:
+            from elevenlabs.client import ElevenLabs  # noqa: F401
+        except ImportError:
+            print("Error: elevenlabs package not installed.")
+            print("   Run: pip install elevenlabs")
+            sys.exit(1)
+    else:
+        print(f"Error: Unknown TTS_PROVIDER '{TTS_PROVIDER}'.")
+        print("   Valid options: kokoro | openai | elevenlabs")
+        sys.exit(1)
 
-print("Loading AI voice model...")
-kokoro = Kokoro(MODEL_ONNX, VOICES_BIN)
-VOICE_ENGLISH = "am_adam"
+    print(f"TTS provider: {TTS_PROVIDER.upper()}")
 
 
+# --- TEXT PRE-PROCESSING FOR RHYTHM & PAUSES ---
+def preprocess_for_tts(text, provider="kokoro"):
+    """
+    Convert raw script text into TTS-ready text with natural pause markers.
+
+    Operates on clean text (from file). Do NOT use the output for subtitles —
+    it contains pause markers that should not be displayed.
+    """
+    # Split on blank lines to treat each paragraph as a unit
+    paragraphs = [p.strip() for p in re.split(r'\n{2,}', text) if p.strip()]
+
+    processed = []
+    for para in paragraphs:
+        # Collapse inline newlines and extra spaces within the paragraph
+        para = re.sub(r'\n', ' ', para)
+        para = re.sub(r' {2,}', ' ', para)
+
+        if provider == "elevenlabs":
+            # ElevenLabs supports SSML <break> tags for precise pause control
+            para = re.sub(r'([.!?])\s+', r'\1 <break time="700ms"/> ', para)
+            para = re.sub(r'([,;])\s+', r'\1 <break time="300ms"/> ', para)
+            para = re.sub(r'([:])\s+', r'\1 <break time="400ms"/> ', para)
+            para = re.sub(r'\s*—\s*', ' <break time="400ms"/> ', para)
+        else:
+            # OpenAI TTS and Kokoro treat ellipsis as a natural pause beat
+            para = re.sub(r'([.!?])\s+', r'\1 ... ', para)
+            para = re.sub(r'([:])\s+', r'\1 .. ', para)
+            para = re.sub(r'\s*—\s*', ', ', para)
+            para = re.sub(r' {2,}', ' ', para)
+
+        processed.append(para)
+
+    # Insert a longer pause between paragraphs
+    if provider == "elevenlabs":
+        separator = ' <break time="900ms"/> '
+    else:
+        separator = ' ... '
+
+    return separator.join(processed)
+
+
+# --- TTS PROVIDER IMPLEMENTATIONS ---
+def _generate_openai(text, audio_path):
+    from openai import OpenAI
+    client = OpenAI(api_key=OPENAI_API_KEY)
+
+    tts_text = preprocess_for_tts(text, "openai")
+    print(f"  [OpenAI tts-1-hd | voice: {OPENAI_VOICE}]")
+
+    response = client.audio.speech.create(
+        model="tts-1-hd",
+        voice=OPENAI_VOICE,
+        input=tts_text,
+        response_format="wav",
+    )
+    with open(audio_path, "wb") as f:
+        f.write(response.content)
+
+
+def _generate_elevenlabs(text, audio_path):
+    from elevenlabs.client import ElevenLabs
+    client = ElevenLabs(api_key=ELEVENLABS_API_KEY)
+
+    tts_text = preprocess_for_tts(text, "elevenlabs")
+    print(f"  [ElevenLabs eleven_turbo_v2 | voice: {ELEVENLABS_VOICE_ID}]")
+
+    audio_generator = client.text_to_speech.convert(
+        voice_id=ELEVENLABS_VOICE_ID,
+        text=tts_text,
+        model_id="eleven_turbo_v2",
+        output_format="pcm_22050",
+    )
+    pcm_bytes = b"".join(audio_generator)
+
+    with wave.open(audio_path, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)   # 16-bit
+        wf.setframerate(22050)
+        wf.writeframes(pcm_bytes)
+
+
+def _generate_kokoro(text, audio_path):
+    kokoro = _get_kokoro()
+    tts_text = preprocess_for_tts(text, "kokoro")
+    print(f"  [Kokoro ONNX local | voice: {KOKORO_VOICE} | speed: {KOKORO_SPEED}]")
+
+    samples, sample_rate = kokoro.create(tts_text, voice=KOKORO_VOICE, speed=KOKORO_SPEED, lang="en-us")
+    sf.write(audio_path, samples, sample_rate)
+
+
+def generate_audio(text, audio_path):
+    """Dispatch TTS generation to the configured provider."""
+    print("Generating voice synthesis...")
+    if TTS_PROVIDER == "openai":
+        _generate_openai(text, audio_path)
+    elif TTS_PROVIDER == "elevenlabs":
+        _generate_elevenlabs(text, audio_path)
+    else:
+        _generate_kokoro(text, audio_path)
+    print(f"  Voice saved: {audio_path}")
+
+
+# --- SUBTITLE HELPERS ---
 def split_text_into_phrases(text):
+    """Split clean script text (no TTS markers) into subtitle display phrases."""
     text = re.sub(r'\n+', ' ', text)
     text = re.sub(r'\s+', ' ', text)
     phrases = re.split(r'(?<=[.?!,])\s+', text)
@@ -64,7 +215,6 @@ def split_text_into_phrases(text):
 
 def draw_subtitle_on_slide(slide_array, phrase_text, font_path, video_width, video_height):
     font = ImageFont.truetype(font_path, 24)
-
     max_text_width = int(video_width * 0.85)
     max_lines = 3
 
@@ -103,7 +253,6 @@ def draw_subtitle_on_slide(slide_array, phrase_text, font_path, video_width, vid
     sample_bbox = draw_obj.textbbox((0, 0), "Ay", font=font)
     line_height = sample_bbox[3] - sample_bbox[1] + 6
     total_text_height = line_height * len(lines)
-
     y_start = video_height - 80 - total_text_height
 
     y_text = y_start
@@ -120,6 +269,7 @@ def draw_subtitle_on_slide(slide_array, phrase_text, font_path, video_width, vid
     return np.array(img)
 
 
+# --- MAIN VIDEO PROCESSING ---
 def process_video(num_id):
     print(f"\nProducing Video #{num_id}...")
 
@@ -135,10 +285,7 @@ def process_video(num_id):
     with open(script_path, "r", encoding="utf-8") as f:
         full_text = f.read().strip()
 
-    print("Generating English voice synthesis...")
-    samples, sample_rate = kokoro.create(full_text, voice=VOICE_ENGLISH, speed=1.0, lang="en-us")
-    sf.write(audio_path, samples, sample_rate)
-    print(f"Voice saved: {audio_path}")
+    generate_audio(full_text, audio_path)
 
     audio_clip = AudioFileClip(audio_path)
     total_duration = audio_clip.duration
@@ -147,6 +294,7 @@ def process_video(num_id):
     video_width, video_height = slide_img.size
     slide_array = np.array(slide_img)
 
+    # Subtitles use the original clean text (no TTS pause markers)
     phrases = split_text_into_phrases(full_text)
 
     total_words = len(full_text.split())
@@ -159,10 +307,11 @@ def process_video(num_id):
         num_words = len(phrase.split())
         phrase_duration = num_words * time_per_word
 
-        frame_with_text = draw_subtitle_on_slide(slide_array, phrase, SYSTEM_FONT, video_width, video_height)
+        frame_with_text = draw_subtitle_on_slide(
+            slide_array, phrase, SYSTEM_FONT, video_width, video_height
+        )
         phrase_frames.append(frame_with_text)
         phrase_times.append((accumulated_time, accumulated_time + phrase_duration))
-
         accumulated_time += phrase_duration
 
     phrase_times.append((total_duration, total_duration))
@@ -183,7 +332,7 @@ def process_video(num_id):
         codec="libx264",
         audio_codec="aac",
         ffmpeg_params=["-pix_fmt", "yuv420p", "-movflags", "+faststart"],
-        logger=None
+        logger=None,
     )
 
     audio_clip.close()
@@ -193,7 +342,7 @@ def process_video(num_id):
 def concatenate_videos():
     files = sorted(
         [f for f in os.listdir(OUTPUT_DIR) if f.startswith("video_") and f.endswith(".mp4")],
-        key=lambda f: int(re.search(r'video_(\d+)', f).group(1))
+        key=lambda f: int(re.search(r'video_(\d+)', f).group(1)),
     )
 
     if not files:
@@ -210,7 +359,6 @@ def concatenate_videos():
         print(f"   + {file}")
 
     concatenated_video = concatenate_videoclips(clips, method="compose")
-
     output_path = os.path.join(BASE_DIR, "final_video.mp4")
     print("Generating final concatenated video...")
     concatenated_video.write_videofile(
@@ -219,7 +367,7 @@ def concatenate_videos():
         codec="libx264",
         audio_codec="aac",
         ffmpeg_params=["-pix_fmt", "yuv420p", "-movflags", "+faststart"],
-        logger=None
+        logger=None,
     )
 
     for clip in clips:
@@ -248,6 +396,8 @@ if __name__ == "__main__":
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     os.makedirs(VOICES_DIR, exist_ok=True)
 
+    _validate_provider()
+
     if len(sys.argv) > 1 and sys.argv[1] == "--concat":
         concatenate_videos()
     else:
@@ -265,4 +415,4 @@ if __name__ == "__main__":
 
             concatenate_videos()
 
-        print("\nAutomation completed!")
+    print("\nAutomation completed!")

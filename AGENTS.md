@@ -12,6 +12,19 @@ python3 generator.py            # Generate all videos + concatenate
 python3 generator.py --concat   # Concatenate only (from output/ folder)
 ```
 
+## TTS Provider configuration
+
+Set `TTS_PROVIDER` in a `.env` file (copy `.env.example` to get started):
+
+| Provider | Quality | Cost | Setup |
+|---|---|---|---|
+| `kokoro` (default) | Good, offline | Free | `python3 install.py` |
+| `openai` | Excellent | ~$30/1M chars | `pip install openai` + API key |
+| `elevenlabs` | Hyperrealistic | ~$0.50/1K chars | `pip install elevenlabs` + API key |
+
+OpenAI recommended voices for narration: `onyx` (deep), `fable` (British).
+ElevenLabs voice IDs: browse at https://elevenlabs.io/app/voice-library
+
 No test suite, linter, or typecheck commands exist.
 
 ## Input conventions
@@ -29,6 +42,14 @@ Slides must be 1920x1080. Scripts are plain English text (used for TTS + subtitl
 - `output/video_N.mp4` — individual videos (per slide+script pair)
 - `voices/voice_N.wav` — generated TTS audio
 - `final_video.mp4` — concatenated result at project root
+
+## Text pre-processing
+
+`preprocess_for_tts()` runs on every script before TTS generation. It adds natural pause markers:
+- **Kokoro/OpenAI**: ellipsis `...` after `.!?`, `..` after `:`, commas replacing em-dashes, `...` between paragraphs
+- **ElevenLabs**: SSML `<break time="Xms"/>` tags (700ms after sentences, 300ms after commas, 900ms between paragraphs)
+
+Subtitles always use the **original clean text** — never the TTS-preprocessed version.
 
 ## Critical gotchas
 
